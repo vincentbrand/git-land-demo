@@ -1,6 +1,6 @@
 import unittest
 
-from textkit.stats import longest_word, word_count
+from textkit.stats import average_word_length, longest_word, word_count
 
 
 class StatsTest(unittest.TestCase):
@@ -15,6 +15,12 @@ class StatsTest(unittest.TestCase):
 
     def test_longest_word_of_empty_text(self):
         self.assertEqual(longest_word(""), "")
+
+    def test_average_word_length(self):
+        self.assertEqual(average_word_length("ab abcd"), 3.0)
+
+    def test_average_word_length_of_empty_text(self):
+        self.assertEqual(average_word_length(""), 0.0)
 
 
 if __name__ == "__main__":

@@ -18,3 +18,11 @@ def longest_word(text):
         if len(word) > len(best):
             best = word
     return best
+
+
+def average_word_length(text):
+    """Return the mean word length of text, or 0.0 for empty text."""
+    found = words(text)
+    if not found:
+        return 0.0
+    return sum(len(word) for word in found) / len(found)
