@@ -1,5 +1,7 @@
 """Plain-text tables."""
 
+ALIGNMENTS = ("left", "right")
+
 
 def _widths(headers, rows):
     widths = [len(str(header)) for header in headers]
@@ -9,18 +11,37 @@ def _widths(headers, rows):
     return widths
 
 
-def _line(cells, widths):
-    padded = [str(cell).ljust(width) for cell, width in zip(cells, widths)]
+def _pad(cell, width, align):
+    text = str(cell)
+    return text.rjust(width) if align == "right" else text.ljust(width)
+
+
+def _line(cells, widths, aligns):
+    padded = [_pad(cell, width, align) for cell, width, align in zip(cells, widths, aligns)]
     return " | ".join(padded).rstrip()
 
 
-def render_table(headers, rows):
-    """Render headers and rows as a fixed-width text table."""
+def _checked(headers, rows, align):
     rows = [list(row) for row in rows]
     for row in rows:
         if len(row) != len(headers):
             raise ValueError("row has %d cells, expected %d" % (len(row), len(headers)))
+    aligns = list(align) if align is not None else ["left"] * len(headers)
+    if len(aligns) != len(headers):
+        raise ValueError("align has %d entries, expected %d" % (len(aligns), len(headers)))
+    for entry in aligns:
+        if entry not in ALIGNMENTS:
+            raise ValueError("unknown alignment: %r" % (entry,))
+    return rows, aligns
+
+
+def render_table(headers, rows, align=None):
+    """Render headers and rows as a fixed-width text table.
+
+    align is an optional list with "left" or "right" per column.
+    """
+    rows, aligns = _checked(headers, rows, align)
     widths = _widths(headers, rows)
-    lines = [_line(headers, widths), "-+-".join("-" * width for width in widths)]
-    lines.extend(_line(row, widths) for row in rows)
+    lines = [_line(headers, widths, aligns), "-+-".join("-" * width for width in widths)]
+    lines.extend(_line(row, widths, aligns) for row in rows)
     return "\n".join(lines)

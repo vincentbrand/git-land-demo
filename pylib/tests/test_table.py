@@ -23,6 +23,24 @@ class RenderTableTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             render_table(["a", "b"], [["only one"]])
 
+    def test_right_alignment(self):
+        table = render_table(["name", "qty"], [["apple", 3], ["fig", 12]], align=["left", "right"])
+        self.assertEqual(
+            table.split("\n"),
+            [
+                "name  | qty",
+                "------+----",
+                "apple |   3",
+                "fig   |  12",
+            ],
+        )
+
+    def test_bad_alignment_is_rejected(self):
+        with self.assertRaises(ValueError):
+            render_table(["a"], [], align=["center"])
+        with self.assertRaises(ValueError):
+            render_table(["a", "b"], [], align=["left"])
+
 
 if __name__ == "__main__":
     unittest.main()
