@@ -1,0 +1,121 @@
+name: CI
+
+# Triggers
+# --------
+# Only `pull_request` (plus a manual button). Deliberately NO `push` trigger:
+#
+# * `git land` pushes one integration branch (land/batch-<id>) and opens one
+#   PR to develop. With both `push` and `pull_request` enabled, that single
+#   push would start TWO runs for the same commit and the saving would be
+#   halved. With `pull_request` only, one batch push = one run.
+# * develop, staging and main only ever receive merged PRs, and the PR run
+#   already tested the merge result, so a post-merge `push` run would be a
+#   second paid run for the same tree.
+#
+# If post-merge runs are wanted anyway, add a push trigger that is limited to
+# the long-lived branches, so it can never match land/batch-* or agent/*:
+#
+#   push:
+#     branches: [main, staging, develop]
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+# Every Linux job runs in a small official language image (`container:`), so
+# there is no setup-python / setup-node step to wait for, and `act` uses the
+# very same image locally.
+jobs:
+  # Decides from the content of the checkout which of the GitHub-only jobs
+  # apply. Content based (does the directory exist), not diff based, so it
+  # gives the same answer on GitHub and under act.
+  detect:
+    runs-on: ubuntu-latest
+    container: python:3.12-slim
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.scan.outputs.macos }}
+      integration: ${{ steps.scan.outputs.integration }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for GitHub-only test suites
+        id: scan
+        run: |
+          for suite in macos integration; do
+            if [ -d "$suite" ]; then found=true; else found=false; fi
+            echo "$suite=$found"
+            echo "$suite=$found" >> "$GITHUB_OUTPUT"
+          done
+
+  lint-python:
+    runs-on: ubuntu-latest
+    container: python:3.12-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint pylib
+        working-directory: pylib
+        run: python tools/lint.py
+
+  test-python:
+    runs-on: ubuntu-latest
+    container: python:3.12-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test pylib
+        working-directory: pylib
+        run: python -m unittest discover -s tests -v
+
+  lint-node:
+    runs-on: ubuntu-latest
+    container: node:22-trixie-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint nodelib
+        working-directory: nodelib
+        run: node tools/lint.mjs
+
+  test-node:
+    runs-on: ubuntu-latest
+    container: node:22-trixie-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test nodelib
+        working-directory: nodelib
+        run: node --test
+
+  # GitHub-only job 1: needs a macOS runner. act has no macOS containers.
+  # Applies as soon as the repo has a macos/ test suite.
+  test-macos:
+    needs: detect
+    if: needs.detect.outputs.macos == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test macOS-only code
+        run: python3 -m unittest discover -s macos -v
+
+  # GitHub-only job 2: needs a secret that exists only in the GitHub repo
+  # settings. Without it the smoke test says so and fails; it never pretends.
+  # Applies as soon as the repo has an integration/ suite.
+  integration:
+    needs: detect
+    if: needs.detect.outputs.integration == 'true'
+    runs-on: ubuntu-latest
+    container: python:3.12-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Integration smoke test
+        env:
+          DEMO_API_TOKEN: ${{ secrets.DEMO_API_TOKEN }}
+        run: python integration/smoke.py
