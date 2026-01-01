@@ -1,0 +1,11 @@
+{
+  "name": "git-land-demo-nodelib",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tiny Node library for the git-land demo. No dependencies.",
+  "type": "module",
+  "scripts": {
+    "lint": "node tools/lint.mjs",
+    "test": "node --test"
+  }
+}
