@@ -45,3 +45,15 @@ def render_table(headers, rows, align=None):
     lines = [_line(headers, widths, aligns), "-+-".join("-" * width for width in widths)]
     lines.extend(_line(row, widths, aligns) for row in rows)
     return "\n".join(lines)
+
+
+def render_markdown(headers, rows, align=None):
+    """Render headers and rows as a GitHub-flavoured Markdown table."""
+    rows, aligns = _checked(headers, rows, align)
+    rule = ["---:" if entry == "right" else "---" for entry in aligns]
+    lines = [headers, rule] + rows
+    return "\n".join("| " + " | ".join(_escape(cell) for cell in line) + " |" for line in lines)
+
+
+def _escape(cell):
+    return str(cell).replace("|", "\\|")
