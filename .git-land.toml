@@ -1,0 +1,47 @@
+# git land configuration for the demo repo.
+# Committed, so every agent and every worktree uses the same rules.
+# Keys not listed keep their defaults; `git land config` prints the result.
+
+[target]
+remote = "origin"
+branch = "develop"
+
+[act]
+binary = "act"
+event = "pull_request"
+workflows = ".github/workflows"
+timeout_minutes = 5        # every job in this repo takes seconds
+concurrency = 2
+machine_lock = true        # act's container names collide across parallel runs
+pull = false               # the two CI images are pulled once by hand
+pass_github_token = false  # no job here needs a token
+# test-macos and integration are gated by `if:` on the detect job. Without
+# this, a job skipped by its own `if:` is unknown and no branch is ever green.
+if_skipped = "not-applicable"
+
+# Runner label -> image. Every Linux job has its own `container:`, so this
+# image is never started; the mapping only has to exist. macos-latest has no
+# entry on purpose: that job is unknown, never run on a substitute.
+[act.platforms]
+ubuntu-latest = "node:22-trixie-slim"
+
+[batch]
+# Small thresholds so the demo branches can reach them. Whichever hits first
+# closes the batch; 0 switches a trigger off.
+max_commits = 6
+max_lines = 200
+max_age_hours = 1
+unknown_joins_batch = false
+max_bisect_rounds = 8
+
+[handoff]
+batch_branch_prefix = "land/batch-"
+auto_merge = false
+delete_landed_branches = false
+gh_binary = "gh"           # the local end-to-end script overrides this with the stand-in
+regular_label = "land:unverified-locally"
+
+[watch]
+branches = ["agent/*"]
+settle_seconds = 30
+poll_seconds = 10
