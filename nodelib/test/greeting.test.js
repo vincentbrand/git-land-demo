@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { DEFAULT_GREETING, greet } from '../src/greeting.js';
 
 test('greets with the default greeting', () => {
-  assert.equal(DEFAULT_GREETING, 'Hello');
-  assert.equal(greet('Ada'), 'Hello, Ada!');
+  assert.equal(DEFAULT_GREETING, 'Hi');
+  assert.equal(greet('Ada'), 'Hi, Ada!');
 });
 
 test('accepts a custom greeting', () => {
