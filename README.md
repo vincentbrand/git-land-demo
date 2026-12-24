@@ -8,3 +8,8 @@ It holds two unrelated packages, on purpose:
 - `nodelib/` - a tiny Node library (`node:test`, no npm dependencies).
 
 CI lives in `.github/workflows/ci.yml`. Branches flow `develop` -> `staging` -> `main`.
+
+## Running the checks locally
+
+    cd pylib && python3 tools/lint.py && python3 -m unittest discover -s tests
+    cd nodelib && node tools/lint.mjs && node --test
