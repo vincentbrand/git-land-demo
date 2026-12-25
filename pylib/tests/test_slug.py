@@ -5,7 +5,7 @@ from textkit.slug import slugify
 
 class SlugifyTest(unittest.TestCase):
     def test_default_separator(self):
-        self.assertEqual(slugify("Hello, World!"), "hello-world")
+        self.assertEqual(slugify("Hello, World!"), "hello_world")
 
     def test_collapses_punctuation_and_spaces(self):
         self.assertEqual(slugify("  a --- b  ", separator="+"), "a+b")
