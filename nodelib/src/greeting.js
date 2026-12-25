@@ -1,6 +1,6 @@
 // Greetings for the demo CLI.
 
-export const DEFAULT_GREETING = 'Hello';
+export const DEFAULT_GREETING = 'Hi';
 
 export function greet(name, greeting = DEFAULT_GREETING) {
   const who = String(name).trim() || 'stranger';
